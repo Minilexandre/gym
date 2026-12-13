@@ -129,16 +129,20 @@ h3.lt{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
 .log span{color:var(--mut);text-align:right}
 /* Barre d'onglets façon « Liquid Glass » : verre flottant, reflets, bulle qui glisse. */
 #tabs{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;max-width:420px;margin:0 auto;padding:5px;border-radius:36px;
- background:linear-gradient(180deg,light-dark(rgba(255,255,255,.55),rgba(60,74,86,.45)),light-dark(rgba(255,255,255,.28),rgba(30,40,50,.4)));
- -webkit-backdrop-filter:blur(14px) saturate(190%);backdrop-filter:blur(14px) saturate(190%);
- border:1px solid light-dark(rgba(255,255,255,.7),rgba(255,255,255,.14));
- box-shadow:0 10px 30px rgba(0,0,0,.2),0 0 0 .5px light-dark(rgba(15,22,28,.1),rgba(0,0,0,.4)),inset 0 1px 1px light-dark(#fff,rgba(255,255,255,.28)),inset 0 -8px 16px light-dark(rgba(255,255,255,.25),rgba(255,255,255,.05))}
+ background:linear-gradient(135deg,light-dark(rgba(255,255,255,.42),rgba(255,255,255,.14)),light-dark(rgba(255,255,255,.08),rgba(255,255,255,.02)) 45%,light-dark(rgba(255,255,255,.26),rgba(255,255,255,.09)));
+ -webkit-backdrop-filter:blur(8px) saturate(220%) brightness(1.1);backdrop-filter:blur(8px) saturate(220%) brightness(1.1);
+ box-shadow:0 12px 32px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12),inset 0 0 14px light-dark(rgba(255,255,255,.65),rgba(255,255,255,.09))}
+/* Liseré lumineux : la lumière accroche en haut à gauche et en bas à droite. */
+#tabs::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;
+ background:linear-gradient(135deg,#fff,rgba(255,255,255,.15) 30%,light-dark(rgba(15,92,138,.18),rgba(255,255,255,.08)) 55%,rgba(255,255,255,.2) 72%,light-dark(#fff,rgba(255,255,255,.75)));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 #tabs[hidden]{display:none}
 #tabs .wrap{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0}
-#tabs .wrap::before{content:'';position:absolute;top:0;bottom:0;left:0;width:33.333%;border-radius:30px;transform:translateX(calc(var(--i,0)*100%));transition:transform .45s cubic-bezier(.3,1.35,.5,1);
- background:light-dark(rgba(15,92,138,.11),rgba(255,255,255,.12));
- box-shadow:inset 0 1px 1px light-dark(rgba(255,255,255,.9),rgba(255,255,255,.3)),inset 0 -1px 2px light-dark(rgba(15,92,138,.14),rgba(0,0,0,.3))}
+#tabs .wrap::before{content:'';position:absolute;top:0;bottom:0;left:0;width:33.333%;border-radius:30px;transform:translateX(calc(var(--i,0)*100%));transition:transform .5s cubic-bezier(.3,1.45,.5,1);
+ background:linear-gradient(180deg,light-dark(rgba(255,255,255,.75),rgba(255,255,255,.2)),light-dark(rgba(255,255,255,.3),rgba(255,255,255,.07)) 55%,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.14)));
+ box-shadow:0 3px 10px light-dark(rgba(15,92,138,.18),rgba(0,0,0,.35)),inset 0 1px 1px light-dark(#fff,rgba(255,255,255,.55)),inset 0 -1px 1px light-dark(#fff,rgba(255,255,255,.25)),inset 0 0 0 .5px light-dark(rgba(15,92,138,.14),rgba(255,255,255,.14))}
 #tabs button{position:relative;display:grid;justify-items:center;gap:1px;background:none;color:light-dark(#3d4a55,#b7c4ce);font-size:12px;min-height:54px;padding:5px;border-radius:30px}
+#tabs button{text-shadow:0 0 6px light-dark(rgba(255,255,255,.9),rgba(0,0,0,.7))}
 #tabs button[aria-current=page]{color:var(--ink)}
 #tabs button[aria-current=page] svg{color:var(--acc)}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
