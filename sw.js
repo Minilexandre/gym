@@ -1,5 +1,5 @@
 // Change VERSION à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'gym-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest',
@@ -15,7 +15,6 @@ const FILES = [
   './img/incline-press.jpg',
   './img/lat-pulldown.jpg',
   './img/leg-curl.jpg',
-  './img/leg-extension.jpg',
   './img/leg-press.jpg',
   './img/low-row.jpg',
   './img/planche.jpg',
