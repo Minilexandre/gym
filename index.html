@@ -594,8 +594,7 @@ function actView(){
  const months=[];list.forEach(x=>{const m=sDate(x.t,{month:'long',year:'numeric'});const g=months[months.length-1];g&&g.m===m?g.l.push(x):months.push({m,l:[x]})});
  $('#app').innerHTML=(actDay?`<button class="addrun all" data-a="tab" data-t="act">‹ Toutes les activités</button>`:'')+
  (months.length?months.map(g=>`<h3 class="lt">${g.m[0].toUpperCase()+g.m.slice(1)} · ${plural(g.l.length,'activité')}</h3><section class="box acts">${g.l.map(card).join('')}</section>`).join('')
-  :box('Aucune activité',actDay?'Rien ce jour-là.':"Tes séances et tes courses apparaîtront ici.",''))+
- (all.length&&!actDay?'<div style="text-align:center"><button class="link" data-a="wipe">Effacer toutes les activités</button></div>':'');
+  :box('Aucune activité',actDay?'Rien ce jour-là.':"Tes séances et tes courses apparaîtront ici.",''));
 }
 
 // ---- Stats ----
@@ -732,7 +731,6 @@ document.addEventListener('click',ev=>{
  else if(a==='force')pick(i);
  else if(a==='tab'){tab=b.dataset.t;actDay=null;ask=null;home();scrollTo(0,0)}
  else if(a==='day'){tab='act';actDay=b.dataset.d;home();scrollTo(0,0)}
- else if(a==='wipe'){if(confirm('Effacer toutes les séances et courses ? Les charges sont gardées.')){HIST=[];RUNS=[];L={};H={};save('gt-hist',HIST);save('gt-runs',RUNS);save('gt-last',L);save('gt-h',H);home()}}
  else if(a==='saverun')saveRun();
  else if(a==='delrun'){if(confirm('Supprimer cette course ?')){RUNS.splice(+b.dataset.d,1);save('gt-runs',RUNS);home()}}
  else if(a==='month'){monthOpen=!monthOpen;monthOff=0;home()}
