@@ -1,5 +1,5 @@
 // Change VERSION à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = 'gym-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest',

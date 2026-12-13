@@ -124,6 +124,24 @@ h3.lt{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
 .hero img{width:104px;height:104px;border-radius:18px;background:#fff;object-fit:cover}
 .hero button{width:100%;margin-top:16px;min-height:62px;font-size:19px;background:var(--acc);color:#fff}
 .hero.run button{background:#fff;color:#b23a0d}
+.hello{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.hello img{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 20px rgba(15,92,138,.3)}
+.hello h2{font-size:34px;font-weight:800}
+.hello p{margin:2px 0 0;color:var(--mut);line-height:1.35}
+.hero{background-image:radial-gradient(circle at 100% 0,rgba(255,255,255,.18),transparent 55%)}
+.peek{background:var(--card);border-radius:16px;padding:2px 14px;margin:-6px 0 18px}
+.peek summary{color:var(--ink)}
+.peek p{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.peek img{width:40px;height:40px;border-radius:8px;background:#fff}
+.peek span{flex:1}
+.peek b{white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.facts button{display:block;padding:12px 6px;text-align:center;border-bottom:4px solid var(--acc);color:var(--ink)}
+.facts b{display:block;font:800 34px/1.1 "Barlow Condensed",sans-serif}
+.facts small{display:block;color:var(--mut);font-size:12px;font-weight:400;line-height:1.3}
+.tip{background:var(--card);border-left:4px solid var(--acc);border-radius:14px;padding:12px 14px;margin-top:18px}
+.tip b{font:800 20px "Barlow Condensed",sans-serif}
+.tip p{margin:4px 0 0;font-size:15px}
 .week{background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:22px}
 .week .h{display:flex;justify-content:space-between;gap:10px;font-weight:600;margin-bottom:10px}
 .week .h span{color:var(--mut);font-weight:400;font-size:14px}
@@ -350,6 +368,35 @@ const shift=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const inWeek=w=>HIST.filter(h=>+monday(h.d)===+w);
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const sDate=(t,o)=>new Date(t).toLocaleDateString('fr-FR',o||{day:'numeric',month:'short'});
+// ---- Accueil : salutation, chiffres utiles, conseil du jour ----
+const TIPS=['Quand tes 3 séries passent proprement, monte la charge d\'un cran la fois suivante.',
+ 'Descends la charge lentement, en 2 à 3 secondes. Le muscle travaille aussi au retour.',
+ 'Expire pendant l\'effort, inspire au retour.',
+ 'Machine prise ? Touche un autre exercice dans la liste et reviens-y après.',
+ 'Bois quelques gorgées à chaque repos.',
+ 'Garde le dos plat sur le rowing et le soulevé roumain. Commence léger.',
+ 'Évite une course intense le lendemain des fentes ou du squat.',
+ 'Le sommeil fait partie de l\'entraînement. C\'est là que tu récupères.'];
+function greeting(){
+ const h=new Date().getHours(),last=Math.max(0,...HIST.map(x=>x.d),...RUNS.map(x=>x.d));
+ const day=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
+ const ago=last?Math.round((day(now())-day(last))/DAY):null;
+ const msg=st&&!st.end?'Ta séance t\'attend. On la termine ?':ago===null?'Prêt pour ta première séance ?':ago<=0?'Déjà actif aujourd\'hui. Beau travail.':ago===1?'Tu as bougé hier. Belle régularité.':ago<4?'Dernière activité il y a '+ago+' jours. C\'est le bon moment.':'Ça fait '+ago+' jours. On s\'y remet en douceur.';
+ return `<div class="hello"><img src="img/icon-192.png" alt="" width="72" height="72"><div><h2>${h>=18||h<5?'Bonsoir':'Bonjour'} !</h2><p>${msg}</p></div></div>`;
+}
+function facts(){
+ let streak=0,w=inWeek(monday(now())).length?monday(now()):shift(monday(now()),-7);while(inWeek(w).length){streak++;w=shift(w,-7)}
+ const t=new Date(),mine=d=>{const x=new Date(d);return x.getMonth()===t.getMonth()&&x.getFullYear()===t.getFullYear()};
+ const n=HIST.filter(h=>mine(h.d)).length,km=RUNS.filter(r=>mine(r.d)).reduce((a,r)=>a+r.km,0);
+ const tile=(v,l)=>`<button data-a="tab" data-t="stats"><b>${v}</b><small>${l}</small></button>`;
+ return `<div class="facts">${tile(n,(n>1?'séances':'séance')+' ce mois')}${tile(fr(Math.round(km*10)/10),'km courus ce mois')}${tile(streak,(streak>1?'semaines':'semaine')+' d\'affilée')}</div>`;
+}
+// Ce qui t'attend : les exercices de la prochaine séance avec ta dernière charge.
+function preview(i){
+ return `<details class="peek"><summary>Au programme : ${SES[i].ex.length} exercices et tes charges</summary>${SES[i].ex.map(e=>`<p><img src="img/${e.i}.jpg" alt="" loading="lazy" width="40" height="40"><span>${e.n}</span><b>${pdc(e)?e.r:esc(cur(e))+' '+unit(e)}</b></p>`).join('')}</details>`;
+}
+const tip=()=>`<aside class="tip"><b>Conseil du jour</b><p>${TIPS[Math.floor((now()-new Date().getTimezoneOffset()*6e4)/DAY)%TIPS.length]}</p></aside>`;
+
 function home(){
  view='h';$('#set').hidden=true;header();$('#foot').hidden=true;
  document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t===(tab==='run'?'home':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -360,13 +407,16 @@ function home(){
  const run=st&&!st.end,last=HIST[HIST.length-1],nx=last?(last.s+1)%SES.length:0,hi=run?st.s:nx,img=i=>SES[i].ex[0].i;
  const mon=monday(now()),wk=inWeek(mon),tod=new Date().toDateString();
  $('#app').innerHTML=(ask!=null?`<div class="ask"><p>Tu as une séance en cours. L'abandonner pour démarrer ${SES[ask].n} ?</p><div style="display:flex;gap:10px"><button class="go" data-a="force" data-i="${ask}">Oui, démarrer</button><button data-a="noask">Non</button></div></div>`:'')+
+ greeting()+
  `<section class="hero${run?' run':''}"><div class="top"><div><p class="kick">${run?'Séance en cours':'Prochaine séance'}</p><h2>${SES[hi].n}</h2><p>${run?plural(setCount(st),'série')+' · '+fmt(el()):SES[hi].t}</p></div><img src="img/${img(hi)}.jpg" alt=""></div>
  <button ${run?'data-a="resume">Reprendre':`data-a="pick" data-i="${hi}">C'est parti`}</button></section>
+ ${run?'':preview(hi)}
+ ${facts()}
  ${calendar()}
  <button class="addrun" data-a="tab" data-t="run">+ Ajouter une course</button>
  <h3 class="lt">Toutes les séances</h3><div class="sess">`+
  SES.map((s,i)=>`<button data-a="pick" data-i="${i}"><img src="img/${img(i)}.jpg" alt=""><span><h2>${s.n}</h2><small>${s.t}</small><small>${lastOf(i)?'Dernière fois : '+lastOf(i):'Pas encore faite'}</small></span></button>`).join('')+
- `</div><p class="note">Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`;
+ `</div>`+tip()+`<p class="note">Avant chaque séance : 1500 m de rameur.<br>Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`;
 }
 
 // ---- Course à pied (clé gt-runs) ----
