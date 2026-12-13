@@ -1,13 +1,12 @@
 // Change VERSION à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const VERSION = 'v1';
-const CACHE = 'muscu-' + VERSION;
+const VERSION = 'v2';
+const CACHE = 'gym-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './img/apple-touch-icon.png',
   './img/biceps-curl.jpg',
   './img/chest-press.jpg',
   './img/crunch-poulie.jpg',
-  './img/dumbbell-fly.jpg',
   './img/elevations-laterales.jpg',
   './img/fentes-smith.jpg',
   './img/hip-thrust.jpg',
@@ -35,7 +34,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => /^(gym|muscu)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

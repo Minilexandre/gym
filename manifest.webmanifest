@@ -1,6 +1,6 @@
 {
-  "name": "Mes entraînements",
-  "short_name": "Muscu",
+  "name": "Gym",
+  "short_name": "Gym",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

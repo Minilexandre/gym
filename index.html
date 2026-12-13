@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Muscu">
+<meta name="apple-mobile-web-app-title" content="Gym">
 <meta name="theme-color" content="#0F5C8A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
-<title>Mes entraînements</title>
+<title>Gym</title>
 <meta name="claude:search" content="Minuteur de séance de musculation pour téléphone. On choisit une des trois séances, l'exercice en cours s'affiche en grand avec la charge réglable par gros boutons plus et moins, un bouton de validation en bas de l'écran lance un repos d'une minute qui sonne et vibre. Liste des exercices pour changer d'ordre, aides par machine, rameur au début et tapis à la fin. Bandeau bleu profond, accent orange, gros chiffres condensés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -41,7 +41,7 @@ header button{background:rgba(255,255,255,.16);color:#fff;min-width:48px;padding
 #bar{height:5px;background:rgba(255,255,255,.18)}
 #bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
 </style>
-<header><div class="wrap"><button id="back" hidden aria-label="Retour aux séances">‹</button><div class="t"><h1 id="ttl">Mes entraînements</h1><small id="sub"></small></div><span id="clk" class="num"></span><button id="pp" hidden aria-label="Pause">II</button></div><div id="bar"><i></i></div></header>
+<header><div class="wrap"><button id="back" hidden aria-label="Retour aux séances">‹</button><div class="t"><h1 id="ttl">Gym</h1><small id="sub"></small></div><span id="clk" class="num"></span><button id="pp" hidden aria-label="Pause">II</button></div><div id="bar"><i></i></div></header>
 
 <style>
 main{padding:18px 0 130px}
@@ -175,22 +175,22 @@ footer .wrap{display:flex;gap:10px}
 const FIT3='Fit3 (grande station noire Life Fitness)';
 const SES=[
 {n:'Séance 1',t:'Leg press, pecs, dos, épaules, biceps, gainage',ex:[
-{n:'Leg Press',r:'3 x 12',w:'40-70 kg',s:5,m:"Leg press Optima (machine argentée). Règle le dossier avec la poignée orange (étape 1 de l'autocollant) : genoux à 90° en bas du mouvement.",x:'Pousse avec les talons. Ne verrouille jamais les genoux en haut (garde une flexion).',c:"Pieds largeur de hanches au milieu du plateau. Le bas du dos reste collé au dossier. Descends en 2 s, remonte en 1 s."},
+{n:'Leg Press',rest:90,r:'3 x 12',w:'40-70 kg',s:5,m:"Leg press Optima (machine argentée). Règle le dossier avec la poignée orange (étape 1 de l'autocollant) : genoux à 90° en bas du mouvement.",x:'Pousse avec les talons. Ne verrouille jamais les genoux en haut (garde une flexion).',c:"Pieds largeur de hanches au milieu du plateau. Le bas du dos reste collé au dossier. Descends en 2 s, remonte en 1 s."},
 {n:'Chest Press',r:'3 x 10',w:'20-35 kg',s:2.5,m:FIT3+', bras de poussée. Dossier à plat (autocollant Chest Press). Poignées à hauteur du milieu de poitrine.',x:"Plaque le dos. Pousse devant toi. Expire à l'effort.",c:"Serre les omoplates avant de pousser. Coudes à 45° du corps, pas à l'horizontale. Ne laisse pas la pile cogner entre deux reps."},
 {n:'Lat Pulldown',r:'3 x 12',w:'30-45 kg',s:2.5,m:FIT3+', poste tirage. Grande barre droite sur la poulie haute. Cuisses calées sous les boudins.',x:'Tire la barre vers le haut du torse. Imagine que tu tires avec tes coudes.',c:"Poitrine haute, léger recul du buste. Toujours devant la tête, jamais derrière la nuque. Pas d'élan avec le dos."},
 {n:'Shoulder Press',r:'3 x 10',w:'10-20 kg',s:2.5,m:FIT3+", même bras que le chest press. Redresse le dossier presque à la verticale (autocollant Shoulder Press).",x:'Pousse vers le plafond. Garde les abdos serrés contre le dossier.',c:"Ne cambre pas le bas du dos. Arrête-toi juste avant de tendre complètement les bras."},
 {n:'Biceps Curl',r:'3 x 12',w:'10-15 kg',s:2.5,m:FIT3+', poulie basse. Petite barre droite ou corde, debout face à la machine.',x:'Debout, dos droit. Monte les mains vers tes épaules, coudes collés aux côtes. Seuls les avant-bras bougent.',c:"Pas de balancement du buste. Redescends lentement, en 2 à 3 s."},
 {n:'Planche',r:'3 x 45 s',w:'PDC',t:45,m:'Tapis au sol.',x:'Appui sur les avant-bras. Corps droit, serre les fessiers et les abdos.',c:"Si le bas du dos se creuse, arrête la série. Respire normalement, ne bloque pas ta respiration."}]},
 {n:'Séance 2',t:'Fentes, pecs haut, dos, ischios, triceps, abdos',ex:[
-{n:'Fentes (Smith)',r:'3 x 10 / jambe',w:'Barre + 10 kg',s:2.5,u:'kg ajoutés',m:"Smith Life Fitness. Barre à hauteur d'épaules. Tourne les poignets pour décrocher la barre, tourne-les dans l'autre sens pour la raccrocher.",x:'Un pied devant, un derrière. Descends le genou arrière vers le sol. Garde le buste droit.',c:"Fais un grand pas : le genou avant reste au-dessus de la cheville. Règle les butées de sécurité juste sous ta position basse."},
+{n:'Fentes (Smith)',rest:90,r:'3 x 10 / jambe',w:'Barre + 10 kg',s:2.5,u:'kg ajoutés',m:"Smith Life Fitness. Barre à hauteur d'épaules. Tourne les poignets pour décrocher la barre, tourne-les dans l'autre sens pour la raccrocher.",x:'Un pied devant, un derrière. Descends le genou arrière vers le sol. Garde le buste droit.',c:"Fais un grand pas : le genou avant reste au-dessus de la cheville. Règle les butées de sécurité juste sous ta position basse."},
 {n:'Incline Press',r:'3 x 12',w:'15-25 kg',s:2.5,m:FIT3+", bras de poussée. Dossier incliné (autocollant Incline Press).",x:"Pousse vers le haut et l'avant (45°). Sollicite le haut des pectoraux.",c:"Mêmes repères que le chest press : omoplates serrées, coudes à 45°."},
 {n:'Low Row',r:'3 x 12',w:'25-40 kg',s:2.5,m:FIT3+', poste tirage. Poignée en V sur la poulie basse. Pieds sur les cales.',x:"Tire vers le nombril. Serre les omoplates à la fin. Ne te balance pas d'avant en arrière.",c:"Dos droit, buste fixe. Laisse les bras s'allonger sans arrondir le dos au retour."},
 {n:'Leg Curl',r:'3 x 15',w:'15-30 kg',s:2.5,m:FIT3+', poste jambes. Allongé sur le ventre sur le banc (autocollant Leg Curl). Boudin au-dessus des talons.',x:'Plie les jambes pour ramener le boudin aux fesses. Garde le bassin plaqué.',c:"Si tes hanches décollent du banc, la charge est trop lourde. Redescends lentement."},
 {n:'Triceps Down',r:'3 x 12',w:'10-20 kg',s:2.5,m:FIT3+', poulie haute du poste tirage, ou la colonne à câble. Corde ou double sangle.',x:'Coudes collés aux côtes. Tends les bras vers le bas en écartant la corde.',c:"Les coudes ne bougent pas. Penche-toi très légèrement vers l'avant."},
 {n:'Relevé Jambes',r:'3 x 15',w:'PDC',m:'Banc réglable à boudins (près des haltères), réglé à plat.',x:'Mains agrippées au banc derrière la tête. Lève les jambes vers le plafond. Redescends lentement sans cambrer le dos.',c:"Bas du dos plaqué. Trop dur : fais-le genoux pliés."}]},
-{n:'Séance 3',t:'Squat, pecs, quadris, épaules, fessiers, abdos',ex:[
-{n:'Squat (Smith)',r:'3 x 10',w:'Barre + 20 kg',s:2.5,u:'kg ajoutés',m:"Smith Life Fitness. Barre sur le haut du dos, sur la mousse. Pieds 20 à 30 cm devant la barre.",x:'Descends les fesses en arrière (chaise invisible). Regarde loin devant.',c:"Règle les butées de sécurité. Genoux dans l'axe des pieds. Descends jusqu'à cuisses parallèles si c'est confortable."},
-{n:'Dumbbell Fly',r:'3 x 12',w:'4-7 kg / haltère',s:1,u:'kg / haltère',m:'Haltères du rack et banc réglable à plat.',x:'Bras en arc de cercle. Écarte sur les côtés, puis referme comme un câlin.',c:"Coudes légèrement pliés, et ils ne bougent pas. Ne descends pas plus bas que les épaules."},
+{n:'Séance 3',t:'Squat, dos, quadris, épaules, fessiers, abdos',ex:[
+{n:'Squat (Smith)',rest:90,r:'3 x 10',w:'Barre + 20 kg',s:2.5,u:'kg ajoutés',m:"Smith Life Fitness. Barre sur le haut du dos, sur la mousse. Pieds 20 à 30 cm devant la barre.",x:'Descends les fesses en arrière (chaise invisible). Regarde loin devant.',c:"Règle les butées de sécurité. Genoux dans l'axe des pieds. Descends jusqu'à cuisses parallèles si c'est confortable."},
+{n:'Rowing 1 bras',r:'3 x 12 / bras',w:'10-16 kg',s:1,u:'kg',m:'Un haltère du rack et le banc réglable à plat.',x:"Un genou et la main du même côté sur le banc, dos plat. Tire l'haltère vers la hanche, coude près du corps. Redescends bras tendu. Fais un bras, puis l'autre, avant le repos.",c:"Ne tourne pas le buste. Le regard reste vers le sol."},
 {n:'Leg Extension',r:'3 x 15',w:'20-35 kg',s:2.5,m:FIT3+", poste jambes, assis (autocollant Leg Extension). Boudin sur le bas des tibias.",x:'Tends les jambes au maximum. Marque une pause de 1 s en haut.',c:"Aligne le genou avec l'axe de rotation de la machine. Redescends lentement."},
 {n:'Élév. Latérales',r:'3 x 15',w:'2-4 kg / haltère',s:1,u:'kg / haltère',m:'Haltères légers du rack. Debout.',x:"Lève les bras sur les côtés jusqu'aux épaules. Ne monte pas plus haut.",c:"Coudes légèrement pliés, ce sont eux qui montent. N'hausse pas les épaules. Pas d'élan."},
 {n:'Hip Thrust (Smith)',r:'3 x 12',w:'Barre + 10-20 kg',s:2.5,u:'kg ajoutés',m:"Smith Life Fitness et banc réglable à plat, en travers derrière toi. Mousse de la barre sur les hanches.",x:'Haut du dos sur le banc, pieds à plat. Pousse avec les talons, serre les fessiers 1 s en haut.',c:"Menton rentré. Tibias verticaux en haut. Ne cambre pas le bas du dos : c'est le bassin qui monte."},
@@ -238,7 +238,7 @@ function focusOf(){
 function header(){
  const home=view==='h'||!st;
  $('#back').hidden=home;$('#pp').hidden=home||!st.start||!!st.end;
- if(home){$('#ttl').textContent='Mes entraînements';$('#sub').textContent='Rameur, séance, tapis';$('#clk').textContent='';$('#bar i').style.width='0';return}
+ if(home){$('#ttl').textContent='Gym';$('#sub').textContent='Rameur, séance, tapis';$('#clk').textContent='';$('#bar i').style.width='0';return}
  const tot=EX().length*SETS,dn=st.log.reduce((a,l)=>a+l.length,0);
  $('#ttl').textContent=SES[st.s].n+(st.end?' terminée':'');$('#sub').textContent=dn+' / '+tot+' séries'+(st.paused?' · en pause':'');
  $('#bar i').style.width=(100*dn/tot)+'%';
@@ -248,7 +248,7 @@ function home(){
  view='h';$('#set').hidden=true;header();$('#foot').hidden=true;
  const run=st&&!st.end;
  $('#app').innerHTML=(ask!=null?`<div class="ask"><p>Tu as une séance en cours. L'abandonner pour démarrer ${SES[ask].n} ?</p><div style="display:flex;gap:10px"><button class="go" data-a="force" data-i="${ask}">Oui, démarrer</button><button data-a="noask">Non</button></div></div>`:'')+
- `<p class="lead">Choisis ta séance. Repos de 1 min après chaque série.</p><div class="sess">`+
+ `<p class="lead">Choisis ta séance. Repos de 1 min après chaque série, 1 min 30 sur leg press, fentes et squat.</p><div class="sess">`+
  (run?`<button class="res" data-a="resume"><b>▶</b><span><h2>Reprendre ${SES[st.s].n}</h2><small>${st.log.reduce((a,l)=>a+l.length,0)} séries faites · ${fmt(el())}</small></span></button>`:'')+
  SES.map((s,i)=>`<button data-a="pick" data-i="${i}"><b>${i+1}</b><span><h2>${s.n}</h2><small>${s.t}</small><small>${s.ex.length} exercices · ${L[i]?'dernière fois '+esc(L[i]):'pas encore faite'}</small></span></button>`).join('')+`</div>`;
 }
@@ -301,7 +301,7 @@ function finish(){if(st.paused){st.pt+=now()-st.pausedAt;st.paused=false}st.end=
  L[st.s]=today();save('gt-last',L);persist();try{wl&&wl.release()}catch(e){}render()}
 function logSet(i){const e=EX()[i];st.ss=null;if(st.row==null){st.row=el();st.rowTxt=fmt(st.row)}st.log[i].push(pdc(e)?'PDC':cur(e));if(done(i))st.f=null}
 function nextIdx(i){return !done(i)?i:st.log.findIndex(l=>l.length<SETS)}
-function startRest(i){const j=nextIdx(i),ex=EX();st.rest={end:now()+REST,len:REST,j,nx:j<0?'Marche sur tapis':ex[j].n,ns:j<0?'':'Série '+(st.log[j].length+1)+'/'+SETS,b10:0,done:0};persist();showRest()}
+function startRest(i){const j=nextIdx(i),ex=EX();const d=(ex[i].rest||0)*1000||REST;st.rest={end:now()+d,len:d,j,nx:j<0?'Marche sur tapis':ex[j].n,ns:j<0?'':'Série '+(st.log[j].length+1)+'/'+SETS,b10:0,done:0};persist();showRest()}
 function startWork(i){const e=EX()[i];st.rest={kind:'work',i,end:now()+e.t*1000,len:e.t*1000,nx:e.n,ns:'Série '+(st.log[i].length+1)+'/'+SETS,b10:0,done:0};persist();showRest()}
 function showRest(){const r=st&&st.rest;if(!r)return;const R=$('#rest'),work=r.kind==='work';R.hidden=false;R.classList.toggle('work',work);R.classList.toggle('end',!!r.done&&!work);
  $('#rlab').textContent=work?'Tiens bon':(r.done?'Repos terminé':'Repos');
