@@ -131,6 +131,11 @@ h3.lt{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
 .days i{display:grid;place-items:center;aspect-ratio:1;max-width:40px;width:100%;margin:4px auto 0;border-radius:50%;border:2px solid var(--line);font-style:normal;font-weight:600}
 .days i.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .days i.now{border-color:var(--ink)}
+.week .more{display:block;width:100%;background:none;color:var(--ok);font-size:14px;margin:8px 0 -8px;min-height:44px}
+.week .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;text-align:center}
+.week .nav button{min-width:48px;padding:0;font-size:26px;background:var(--bg)}
+.week .nav button:disabled{opacity:.3}
+.week .nav span{display:block;color:var(--mut);font-size:13px}
 .sess button{grid-template-columns:72px minmax(0,1fr)}
 .sess small{font-weight:400}
 .sess img{width:72px;height:72px;border-radius:14px;background:#fff;object-fit:cover}
@@ -262,6 +267,10 @@ const $=s=>document.querySelector(s);
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Effacement unique des séances de test (demandé le 13/12/2026). Les charges (gt-w) sont gardées.
+if(!load('gt-reset-1')){const CUT=1797177410361,h=load('gt-hist'),c=load('gt-state');
+ try{['gt-last','gt-h'].forEach(k=>localStorage.removeItem(k));if(c&&(!c.start||c.start<CUT))localStorage.removeItem('gt-state')}catch(e){}
+ save('gt-hist',Array.isArray(h)?h.filter(x=>x.d>=CUT):[]);save('gt-reset-1',1)}
 let st=load('gt-state'),W=load('gt-w')||{},L=load('gt-last')||{},H=load('gt-h')||{},view=st&&!st.end?'w':'h',ask=null;
 if(st&&!st.log&&st.sets){st.log=st.sets.map(n=>Array(n).fill(''));delete st.sets}
 const now=()=>Date.now();
@@ -278,7 +287,7 @@ const done=i=>st.log[i].length>=SETS;
 const walking=()=>st.w0&&!st.w1;
 
 // Historique des séances (clé gt-hist), base de l'onglet Stats.
-let HIST=load('gt-hist'),tab='home';
+let HIST=load('gt-hist'),tab='home',monthOpen=false,monthOff=0;
 if(!Array.isArray(HIST))HIST=[];
 const setCount=x=>x.log.reduce((a,l)=>a+l.length,0);
 const rowSec=t=>{const p=String(t||'').split(':');const v=p.length===2?num(p[0])*60+num(p[1]):0;return v>=240&&v<=1200?v:null};
@@ -331,10 +340,22 @@ function home(){
  $('#app').innerHTML=(ask!=null?`<div class="ask"><p>Tu as une séance en cours. L'abandonner pour démarrer ${SES[ask].n} ?</p><div style="display:flex;gap:10px"><button class="go" data-a="force" data-i="${ask}">Oui, démarrer</button><button data-a="noask">Non</button></div></div>`:'')+
  `<section class="hero${run?' run':''}"><div class="top"><div><p class="kick">${run?'Séance en cours':'Prochaine séance'}</p><h2>${SES[hi].n}</h2><p>${run?plural(setCount(st),'série')+' · '+fmt(el()):SES[hi].t}</p></div><img src="img/${img(hi)}.jpg" alt=""></div>
  <button ${run?'data-a="resume">Reprendre':`data-a="pick" data-i="${hi}">C'est parti`}</button></section>
- <div class="week"><div class="h">Cette semaine<span>${plural(wk.length,'séance')}</span></div><div class="days">${['L','M','M','J','V','S','D'].map((l,k)=>{const d=shift(mon,k),on=wk.some(h=>new Date(h.d).toDateString()===d.toDateString());return `<div>${l}<i class="${on?'on':''}${d.toDateString()===tod?' now':''}">${d.getDate()}</i></div>`}).join('')}</div></div>
+ ${calendar()}
  <h3 class="lt">Toutes les séances</h3><div class="sess">`+
  SES.map((s,i)=>`<button data-a="pick" data-i="${i}"><img src="img/${img(i)}.jpg" alt=""><span><h2>${s.n}</h2><small>${s.t}</small><small>${lastOf(i)?'Dernière fois : '+lastOf(i):'Pas encore faite'}</small></span></button>`).join('')+
  `</div><p class="note">Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`;
+}
+
+// Carte de suivi : la semaine, ou le mois quand elle est dépliée.
+function calendar(){
+ const mon=monday(now()),tod=new Date().toDateString(),days=new Set(HIST.map(h=>new Date(h.d).toDateString()));
+ const cell=d=>`<i class="${days.has(d.toDateString())?'on':''}${d.toDateString()===tod?' now':''}">${d.getDate()}</i>`;
+ const L7=['L','M','M','J','V','S','D'],toggle=`<button class="more" data-a="month" aria-expanded="${monthOpen}">${monthOpen?'Réduire ▴':'Voir le mois ▾'}</button>`;
+ if(!monthOpen)return `<div class="week"><div class="h">Cette semaine<span>${plural(inWeek(mon).length,'séance')}</span></div><div class="days">${L7.map((l,k)=>`<div>${l}${cell(shift(mon,k))}</div>`).join('')}</div>${toggle}</div>`;
+ const t=new Date(),first=new Date(t.getFullYear(),t.getMonth()+monthOff,1),y=first.getFullYear(),m=first.getMonth(),len=new Date(y,m+1,0).getDate(),pad=(first.getDay()+6)%7;
+ const count=HIST.filter(h=>{const d=new Date(h.d);return d.getFullYear()===y&&d.getMonth()===m}).length,name=sDate(first,{month:'long',year:'numeric'});
+ return `<div class="week"><div class="nav"><button data-a="prevm" aria-label="Mois précédent">‹</button><div><b>${name[0].toUpperCase()+name.slice(1)}</b><span>${plural(count,'séance')}</span></div><button data-a="nextm" aria-label="Mois suivant"${monthOff>=0?' disabled':''}>›</button></div>
+ <div class="days">${L7.map(l=>`<div>${l}</div>`).join('')}${'<div></div>'.repeat(pad)}${Array.from({length:len},(_,k)=>`<div>${cell(new Date(y,m,k+1))}</div>`).join('')}</div>${toggle}</div>`;
 }
 
 // ---- Stats ----
@@ -469,6 +490,8 @@ document.addEventListener('click',ev=>{
  if(a==='pick'){if(st&&!st.end&&st.start){ask=i;home();scrollTo(0,0)}else pick(i)}
  else if(a==='force')pick(i);
  else if(a==='tab'){tab=b.dataset.t;ask=null;home();scrollTo(0,0)}
+ else if(a==='month'){monthOpen=!monthOpen;monthOff=0;home()}
+ else if(a==='prevm'||a==='nextm'){monthOff=Math.min(0,monthOff+(a==='prevm'?-1:1));home()}
  else if(a==='pt'){const c=b.closest('svg').nextElementSibling;if(c)c.textContent=b.dataset.v}
  else if(a==='del'){if(confirm('Supprimer cette séance des stats ?')){HIST=HIST.filter(h=>h.d!==+b.dataset.d);save('gt-hist',HIST);home()}}
  else if(a==='noask'){ask=null;home()}
@@ -502,7 +525,16 @@ $('#rskip').onclick=()=>{audio();closeRest()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();tick()}});
 render();if(st&&st.rest&&!st.end&&view==='w')showRest();
 }
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// Mise à jour : on vérifie à chaque retour dans l'app et on recharge dès que la nouvelle version est prête,
+// sauf pendant un écran de série ou de repos.
+if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker,had=!!sw.controller;let pending=false;
+ const apply=()=>{if(pending&&document.getElementById('set').hidden&&document.getElementById('rest').hidden){pending=false;location.reload()}};
+ sw.addEventListener('controllerchange',()=>{if(had){pending=true;apply()}});
+ addEventListener('load',()=>sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){reg.update().catch(()=>{});apply()}});
+ }).catch(()=>{}));
+}
 </script>
 </body>
 </html>

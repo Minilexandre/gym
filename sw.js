@@ -1,5 +1,5 @@
 // Change VERSION à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'gym-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest',
@@ -29,7 +29,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
