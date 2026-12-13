@@ -61,6 +61,7 @@ header.big>.wrap:first-child,header.big #bar{display:none}
 #bar{height:5px;background:rgba(255,255,255,.18)}
 #bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
 </style>
+<div id="edge" aria-hidden="true"></div>
 <header><div class="wrap"><button id="back" hidden aria-label="Retour aux séances">‹</button><div class="t"><h1 id="ttl">Gym</h1><small id="sub"></small></div><span id="clk" class="num"></span><button id="pp" hidden aria-label="Pause">II</button></div><div class="wrap" id="hh" hidden></div><div id="bar"><i></i></div></header>
 
 <style>
@@ -343,6 +344,21 @@ footer .go{border-radius:22px}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .chips div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px;text-align:center;font-size:12px;line-height:1.25}
 .chips b{display:block;font:800 30px/1.1 "Barlow Condensed",sans-serif}
+/* iPhone, app installée (iOS 26). Deux défauts du système :
+   1. la page est calculée trop courte d'une barre d'état, ce qui remonte la barre du bas : html en 100vh ;
+   2. un voile flou couvre le haut, teinté avec la couleur trouvée en haut : bande bleue pleine + marge. */
+#edge{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background-color:#0f5c8a;z-index:8;pointer-events:none}
+header{background:radial-gradient(circle at 95% 110%,rgba(255,90,31,.45),transparent 55%),linear-gradient(#0f5c8a 40%,#0f4f78);background-color:#0f5c8a}
+#set{background-color:#ff6a2e}
+#rest{background-color:#0f5c8a}
+#rest.end,#rest.work{background-color:#ff6a2e}
+@media (display-mode:standalone){
+ html,body{min-height:100vh}
+ header{padding-top:calc(env(safe-area-inset-top) + 10px)}
+}
+/* Barre d'onglets : posée plus bas et plus compacte. */
+#tabs{bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));padding:4px}
+#tabs button{min-height:50px;font-size:11px;padding:4px}
 </style>
 <script>
 {
