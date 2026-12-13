@@ -136,6 +136,19 @@ h3.lt{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600}
 .week .nav button{min-width:48px;padding:0;font-size:26px;background:var(--bg)}
 .week .nav button:disabled{opacity:.3}
 .week .nav span{display:block;color:var(--mut);font-size:13px}
+.days i.run{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.days i.on.run{background:linear-gradient(135deg,var(--acc) 50%,var(--ok) 50%);border-color:transparent;color:#fff}
+.legend{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--mut);margin:10px 0 0}
+.legend s{width:10px;height:10px;border-radius:50%;margin-left:8px}
+.legend .g{background:var(--acc)}.legend .r{background:var(--ok)}
+.addrun{display:block;width:100%;margin:-10px 0 22px;min-height:54px;border:2px dashed var(--line);background:none}
+.pick{display:grid;place-items:center;min-height:58px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;position:relative}
+.pick input{position:absolute;inset:0;opacity:0;width:100%}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.form label:first-child{grid-column:1/-1}
+.form input{width:100%;min-height:48px;text-align:left}
+.tiles.in div{background:var(--bg)}
 .sess button{grid-template-columns:72px minmax(0,1fr)}
 .sess small{font-weight:400}
 .sess img{width:72px;height:72px;border-radius:14px;background:#fff;object-fit:cover}
@@ -318,7 +331,7 @@ function header(){
  const home=view==='h'||!st;
  $('#tabs').hidden=!home;
  $('#back').hidden=home;$('#pp').hidden=home||!st.start||!!st.end;
- if(home){$('#ttl').textContent=tab==='stats'?'Stats':'Gym';$('#sub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$('#clk').textContent='';$('#bar i').style.width='0';return}
+ if(home){$('#ttl').textContent=tab==='stats'?'Stats':tab==='run'?'Course':'Gym';$('#sub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$('#clk').textContent='';$('#bar i').style.width='0';return}
  const tot=EX().length*SETS,dn=st.log.reduce((a,l)=>a+l.length,0);
  $('#ttl').textContent=SES[st.s].n+(st.end?' terminée':'');$('#sub').textContent=dn+' / '+tot+' séries'+(st.paused?' · en pause':'');
  $('#bar i').style.width=(100*dn/tot)+'%';
@@ -332,8 +345,9 @@ const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const sDate=(t,o)=>new Date(t).toLocaleDateString('fr-FR',o||{day:'numeric',month:'short'});
 function home(){
  view='h';$('#set').hidden=true;header();$('#foot').hidden=true;
- document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t===(tab==='run'?'home':tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(tab==='stats')return statsView();
+ if(tab==='run')return runView();
  const lastOf=i=>{const h=HIST.filter(h=>h.s===i).pop();return h?sDate(h.d,{weekday:'short',day:'numeric',month:'short'}):esc(L[i]||'')};
  const run=st&&!st.end,last=HIST[HIST.length-1],nx=last?(last.s+1)%SES.length:0,hi=run?st.s:nx,img=i=>SES[i].ex[0].i;
  const mon=monday(now()),wk=inWeek(mon),tod=new Date().toDateString();
@@ -341,21 +355,88 @@ function home(){
  `<section class="hero${run?' run':''}"><div class="top"><div><p class="kick">${run?'Séance en cours':'Prochaine séance'}</p><h2>${SES[hi].n}</h2><p>${run?plural(setCount(st),'série')+' · '+fmt(el()):SES[hi].t}</p></div><img src="img/${img(hi)}.jpg" alt=""></div>
  <button ${run?'data-a="resume">Reprendre':`data-a="pick" data-i="${hi}">C'est parti`}</button></section>
  ${calendar()}
+ <button class="addrun" data-a="tab" data-t="run">+ Ajouter une course</button>
  <h3 class="lt">Toutes les séances</h3><div class="sess">`+
  SES.map((s,i)=>`<button data-a="pick" data-i="${i}"><img src="img/${img(i)}.jpg" alt=""><span><h2>${s.n}</h2><small>${s.t}</small><small>${lastOf(i)?'Dernière fois : '+lastOf(i):'Pas encore faite'}</small></span></button>`).join('')+
  `</div><p class="note">Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`;
 }
 
+// ---- Course à pied (clé gt-runs) ----
+let RUNS=load('gt-runs');if(!Array.isArray(RUNS))RUNS=[];
+const OCR_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const pace=r=>fmt(r.sec/r.km*1000)+' /km';
+const kms=v=>fr(Math.round(v*100)/100)+' km';
+const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const toSec=t=>{t=String(t||'').trim().toLowerCase();let m=t.match(/^(\d+)\s*h\s*(\d+)/);if(m)return m[1]*3600+m[2]*60;
+ const p=t.split(':').map(Number);if(p.length<2||p.length>3||p.some(isNaN))return 0;return p.reduce((a,v)=>a*60+v,0)};
+// Lit le texte d'une capture Strava (anglais ou français).
+function parseRun(text){
+ const t=text.replace(/\r/g,''),after=(re,val)=>{const i=t.search(re);if(i<0)return null;return t.slice(i).match(val)};
+ const km=t.match(/(\d{1,3}[.,]\d{1,2})\s*km\b/i);
+ // « best time » apparaît sur la carte : on cherche le libellé exact, jamais l'heure de départ (« at 21:47 »).
+ const DUR=/(?<!\bat\s|à\s|[\d:])(\d{1,2}(?::\d{2}){1,2}|\d{1,2}\s*h\s*\d{1,2})(?![\d:])(?!\s*\/)/;
+ const time=after(/moving time|elapsed time|dur[ée]e|temps de d[ée]placement|^[ \t]*(time|temps)\b/im,DUR)||[...t.matchAll(new RegExp(DUR,'g'))].pop();
+ const cal=t.match(/(\d[\d,. ]{0,5}\d)\s*(?:k?cal)\b/i);
+ const elev=after(/elevation gain|d[ée]nivel/i,/(\d{1,5})\s*m\b/);
+ let d=new Date();
+ const full=t.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})/i);
+ if(full)d=new Date(+full[3],['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(full[1].toLowerCase()),+full[2]);
+ else if(/yesterday|\bhier\b/i.test(t))d.setDate(d.getDate()-1);
+ return {date:ymd(d),km:km?km[1].replace(',','.'):'',time:time?time[1].replace(/\s/g,''):'',cal:cal?cal[1].replace(/\D/g,''):'',elev:elev?elev[1]:''};
+}
+let ocrLoad;
+const loadOcr=()=>ocrLoad||(ocrLoad=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=OCR_URL;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{ocrLoad=null;s.remove();ko(new Error('réseau'))};document.head.append(s)}));
+function runView(){
+ const f=(id,label,attr,val)=>`<label>${label}<input id="${id}" ${attr} value="${val||''}"></label>`;
+ $('#app').innerHTML=`<section class="box" id="rf"><h2>Ajouter une course</h2><p class="sub">Choisis une capture d'écran Strava, ou remplis à la main.</p>
+ <label class="pick">Choisir une capture<input type="file" id="shot" accept="image/*"></label><p class="cap" id="ocr" role="status"></p>
+ <div class="form">${f('rd','Date','type="date"',ymd(now()))}${f('rk','Distance (km)','inputmode="decimal"')}${f('rt2','Durée (min:s)','placeholder="41:55"')}${f('rc','Calories (option)','inputmode="numeric"')}${f('re','Dénivelé en m (option)','inputmode="numeric"')}</div>
+ <p class="cap" id="rp"></p>
+ <button class="go" style="width:100%;min-height:58px;font-size:18px" data-a="saverun">Enregistrer la course</button>
+ <div style="text-align:center"><button class="link" data-a="tab" data-t="home">Annuler</button></div></section>`;
+}
+const showPace=()=>{const k=num($('#rk').value),s=toSec($('#rt2').value);$('#rp').textContent=k&&s?'Allure : '+pace({km:k,sec:s}):''};
+async function readShot(file){
+ const out=$('#ocr'),say=m=>{if(out.isConnected)out.textContent=m};let w;
+ try{say('Lecture en cours… (la première fois, il faut du réseau)');await loadOcr();
+  w=await Tesseract.createWorker('eng');const {data}=await w.recognize(file);
+  if(!out.isConnected)return;const r=parseRun(data.text);
+  $('#rd').value=r.date;$('#rk').value=r.km;$('#rt2').value=r.time;$('#rc').value=r.cal;$('#re').value=r.elev;showPace();
+  say(r.km&&r.time?'Vérifie les chiffres et la date, puis enregistre.':'Je n\'ai pas tout lu. Complète à la main.');
+ }catch(e){say('Lecture impossible'+(navigator.onLine?'':' sans réseau')+'. Remplis à la main.')}
+ finally{try{w&&await w.terminate()}catch(e){}}
+}
+function saveRun(){
+ const km=num($('#rk').value),sec=toSec($('#rt2').value),date=$('#rd').value;
+ if(!(km>0)||!(sec>0)||!date){$('#ocr').textContent='Il faut la date, la distance et la durée (ex. 41:55).';scrollTo(0,0);return}
+ const d=new Date(date+'T12:00').getTime();
+ if(RUNS.some(r=>ymd(r.d)===date&&r.km===km&&r.sec===sec)&&!confirm('Cette course est déjà enregistrée. L\'ajouter quand même ?'))return;
+ RUNS.push({d,km,sec,cal:num($('#rc').value)||null,elev:$('#re').value.trim()===''?null:num($('#re').value)});RUNS.sort((a,b)=>a.d-b.d);save('gt-runs',RUNS);
+ tab='stats';home();document.getElementById('runs').scrollIntoView();scrollBy(0,-90);
+}
+function runBox(){
+ if(!RUNS.length)return '';
+ const mon=monday(now()),t=new Date(),month=RUNS.filter(r=>{const d=new Date(r.d);return d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear()}),sum=l=>l.reduce((a,r)=>a+r.km,0);
+ const weeks=Array.from({length:8},(_,k)=>{const w=shift(mon,7*(k-7));return {l:w.getDate()+'/'+(w.getMonth()+1),v:Math.round(sum(RUNS.filter(r=>+monday(r.d)===+w))*10)/10}});
+ const best=Math.min(...RUNS.map(r=>r.sec/r.km)),longest=Math.max(...RUNS.map(r=>r.km));
+ return `<section class="box" id="runs"><h2>Course à pied</h2><p class="sub">${plural(RUNS.length,'course')} · ${kms(sum(RUNS))} au total</p>
+ <div class="tiles in"><div><b>${kms(sum(month))}</b><small>Ce mois-ci</small></div><div><b>${kms(longest)}</b><small>Plus longue sortie</small></div><div><b>${fmt(best*1000)}</b><small>Meilleure allure /km</small></div><div><b>${kms(sum(RUNS)/RUNS.length)}</b><small>Distance moyenne</small></div></div>
+ <p class="sub">Kilomètres par semaine</p>${cols(weeks,fr)}
+ <p class="sub" style="margin-top:16px">Allure moyenne par sortie. Plus bas, c'est plus rapide.</p>${line(RUNS.map(r=>({t:r.d,v:r.sec/r.km})),v=>fmt(v*1000))}
+ ${RUNS.slice().reverse().map(r=>`<details class="ex"><summary><span>${kms(r.km)}<small>${sDate(r.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · ${fmt(r.sec*1000)}</small></span><b>${pace(r)}</b></summary><div class="hist">${r.cal?`<p><b>Calories</b><span>${r.cal}</span></p>`:''}${r.elev!=null?`<p><b>Dénivelé</b><span>${r.elev} m</span></p>`:''}<button class="link" data-a="delrun" data-d="${RUNS.indexOf(r)}">Supprimer cette course</button></div></details>`).join('')}</section>`;
+}
+
 // Carte de suivi : la semaine, ou le mois quand elle est dépliée.
 function calendar(){
- const mon=monday(now()),tod=new Date().toDateString(),days=new Set(HIST.map(h=>new Date(h.d).toDateString()));
- const cell=d=>`<i class="${days.has(d.toDateString())?'on':''}${d.toDateString()===tod?' now':''}">${d.getDate()}</i>`;
+ const mon=monday(now()),tod=new Date().toDateString(),days=new Set(HIST.map(h=>new Date(h.d).toDateString())),ran=new Set(RUNS.map(r=>new Date(r.d).toDateString()));
+ const cell=d=>{const k=d.toDateString();return `<i class="${days.has(k)?'on':''}${ran.has(k)?' run':''}${k===tod?' now':''}">${d.getDate()}</i>`};
+ const legend=RUNS.length?'<p class="legend"><s class="g"></s>Muscu <s class="r"></s>Course</p>':'',runs=n=>n?' · '+plural(n,'course'):'';
  const L7=['L','M','M','J','V','S','D'],toggle=`<button class="more" data-a="month" aria-expanded="${monthOpen}">${monthOpen?'Réduire ▴':'Voir le mois ▾'}</button>`;
- if(!monthOpen)return `<div class="week"><div class="h">Cette semaine<span>${plural(inWeek(mon).length,'séance')}</span></div><div class="days">${L7.map((l,k)=>`<div>${l}${cell(shift(mon,k))}</div>`).join('')}</div>${toggle}</div>`;
+ if(!monthOpen)return `<div class="week"><div class="h">Cette semaine<span>${plural(inWeek(mon).length,'séance')}${runs(RUNS.filter(r=>+monday(r.d)===+mon).length)}</span></div><div class="days">${L7.map((l,k)=>`<div>${l}${cell(shift(mon,k))}</div>`).join('')}</div>${legend}${toggle}</div>`;
  const t=new Date(),first=new Date(t.getFullYear(),t.getMonth()+monthOff,1),y=first.getFullYear(),m=first.getMonth(),len=new Date(y,m+1,0).getDate(),pad=(first.getDay()+6)%7;
  const count=HIST.filter(h=>{const d=new Date(h.d);return d.getFullYear()===y&&d.getMonth()===m}).length,name=sDate(first,{month:'long',year:'numeric'});
- return `<div class="week"><div class="nav"><button data-a="prevm" aria-label="Mois précédent">‹</button><div><b>${name[0].toUpperCase()+name.slice(1)}</b><span>${plural(count,'séance')}</span></div><button data-a="nextm" aria-label="Mois suivant"${monthOff>=0?' disabled':''}>›</button></div>
- <div class="days">${L7.map(l=>`<div>${l}</div>`).join('')}${'<div></div>'.repeat(pad)}${Array.from({length:len},(_,k)=>`<div>${cell(new Date(y,m,k+1))}</div>`).join('')}</div>${toggle}</div>`;
+ return `<div class="week"><div class="nav"><button data-a="prevm" aria-label="Mois précédent">‹</button><div><b>${name[0].toUpperCase()+name.slice(1)}</b><span>${plural(count,'séance')}${runs(RUNS.filter(r=>{const d=new Date(r.d);return d.getFullYear()===y&&d.getMonth()===m}).length)}</span></div><button data-a="nextm" aria-label="Mois suivant"${monthOff>=0?' disabled':''}>›</button></div>
+ <div class="days">${L7.map(l=>`<div>${l}</div>`).join('')}${'<div></div>'.repeat(pad)}${Array.from({length:len},(_,k)=>`<div>${cell(new Date(y,m,k+1))}</div>`).join('')}</div>${legend}${toggle}</div>`;
 }
 
 // ---- Stats ----
@@ -380,7 +461,7 @@ function cols(items,f){const mx=Math.max(1,...items.map(i=>i.v));
  return `<div class="cols">${items.map(i=>`<div title="${esc(i.l+' : '+f(i.v))}">${i.v?f(i.v):''}<i style="height:${i.v?Math.max(4,i.v/mx*82):0}%"></i></div>`).join('')}</div><div class="xl">${items.map(i=>`<span>${i.l}</span>`).join('')}</div>`}
 const box=(title,sub,body)=>`<section class="box"><h2>${title}</h2><p class="sub">${sub}</p>${body}</section>`;
 function statsView(){
- if(!HIST.length){$('#app').innerHTML=box('Pas encore de stats',"Termine une séance et tout s'affiche ici.",'<p style="margin:0">Tu verras ta régularité, tes charges par exercice, ton volume, tes temps au rameur et ton historique.</p>');return}
+ if(!HIST.length){$('#app').innerHTML=runBox()||box('Pas encore de stats',"Termine une séance et tout s'affiche ici.",'<p style="margin:0">Tu verras ta régularité, tes charges par exercice, ton volume, tes temps au rameur et ton historique.</p>');return}
  const mon=monday(now()),n=HIST.length;
  let streak=0,w=inWeek(mon).length?mon:shift(mon,-7);while(inWeek(w).length){streak++;w=shift(w,-7)}
  const weeks=Array.from({length:8},(_,k)=>{const d=shift(mon,7*(k-7));return {l:d.getDate()+'/'+(d.getMonth()+1),v:inWeek(d).length}});
@@ -395,6 +476,7 @@ function statsView(){
  const vols=HIST.slice(-8).map(h=>({l:sDate(h.d,{day:'numeric',month:'numeric'}),v:Math.round(volume(h)/100)/10}));
  $('#app').innerHTML=`<div class="tiles">${tiles.map(t=>`<div><b>${t[0]}</b><small>${t[1]}</small></div>`).join('')}</div>`+
  box('Régularité','Séances par semaine, 8 dernières semaines (date du lundi)',cols(weeks,String))+
+ runBox()+
  box('Charges','Charge la plus lourde par séance. Touche un exercice.',exRows||'<p style="margin:0">Aucune charge enregistrée.</p>')+
  box('Volume','Tonnes par séance, 8 dernières (charge × répétitions, estimation)',cols(vols,fr))+
  box('Muscles travaillés','Séries sur les 7 derniers jours',mus.map(([g,v])=>`<div class="hb"><span>${g}</span><div><i style="width:${v/mm*100}%"></i></div><b>${v}</b></div>`).join(''))+
@@ -490,6 +572,8 @@ document.addEventListener('click',ev=>{
  if(a==='pick'){if(st&&!st.end&&st.start){ask=i;home();scrollTo(0,0)}else pick(i)}
  else if(a==='force')pick(i);
  else if(a==='tab'){tab=b.dataset.t;ask=null;home();scrollTo(0,0)}
+ else if(a==='saverun')saveRun();
+ else if(a==='delrun'){if(confirm('Supprimer cette course ?')){RUNS.splice(+b.dataset.d,1);save('gt-runs',RUNS);home()}}
  else if(a==='month'){monthOpen=!monthOpen;monthOff=0;home()}
  else if(a==='prevm'||a==='nextm'){monthOff=Math.min(0,monthOff+(a==='prevm'?-1:1));home()}
  else if(a==='pt'){const c=b.closest('svg').nextElementSibling;if(c)c.textContent=b.dataset.v}
@@ -511,8 +595,10 @@ document.addEventListener('click',ev=>{
  else if(a==='w1'){st.w1=now();finish()}
  else if(a==='fin')finish();
 });
+document.addEventListener('change',e=>{if(e.target.id==='shot'&&e.target.files[0]){readShot(e.target.files[0]);e.target.value=''}});
 document.addEventListener('input',e=>{const t=e.target;
- if(t.classList.contains('cw'))setW(+t.dataset.i,t.value.trim());
+ if(t.id==='rk'||t.id==='rt2')showPace();
+ else if(t.classList.contains('cw'))setW(+t.dataset.i,t.value.trim());
  else if(t.classList.contains('lw')){st.log[+t.dataset.i][+t.dataset.k]=t.value.trim();persist()}
  else if(t.id==='rowt'){st.rowTxt=t.value;st.rowSkip=false;persist()}});
 $('#done').onclick=()=>{audio();if(!st||st.ss==null||now()-st.ss<1500)return;const i=st.si;logSet(i);$('#set').hidden=true;persist();render();startRest(i)};
@@ -529,7 +615,7 @@ render();if(st&&st.rest&&!st.end&&view==='w')showRest();
 // sauf pendant un écran de série ou de repos.
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker,had=!!sw.controller;let pending=false;
- const apply=()=>{if(pending&&document.getElementById('set').hidden&&document.getElementById('rest').hidden){pending=false;location.reload()}};
+ const apply=()=>{if(pending&&document.getElementById('set').hidden&&document.getElementById('rest').hidden&&!document.getElementById('rf')){pending=false;location.reload()}};
  sw.addEventListener('controllerchange',()=>{if(had){pending=true;apply()}});
  addEventListener('load',()=>sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){reg.update().catch(()=>{});apply()}});

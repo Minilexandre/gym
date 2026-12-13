@@ -1,5 +1,5 @@
 // Change VERSION à chaque mise à jour de l'app pour forcer le rafraîchissement.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'gym-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest',
@@ -45,6 +45,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Lecture des captures (Tesseract.js) : gardée dans un cache à part, qui survit aux mises à jour.
+  if (new URL(req.url).hostname === 'cdn.jsdelivr.net') {
+    e.respondWith(caches.open('ocr-v1').then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+      return res;
+    }));
+    return;
+  }
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const key = req.mode === 'navigate' ? './index.html' : req;
