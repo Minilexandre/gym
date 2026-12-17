@@ -344,6 +344,8 @@ footer .go{border-radius:22px}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .chips div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px;text-align:center;font-size:12px;line-height:1.25}
 .chips b{display:block;font:800 30px/1.1 "Barlow Condensed",sans-serif}
+/* Pas de zoom au double toucher (les appuis répétés sur − et + restent normaux). Le pincement marche toujours. */
+*{touch-action:manipulation}
 /* iPhone, app installée (iOS 26). Deux défauts du système :
    1. la page est calculée trop courte d'une barre d'état, ce qui remonte la barre du bas : html en 100vh ;
    2. un voile flou couvre le haut, teinté avec la couleur trouvée en haut : bande bleue pleine + marge. */
