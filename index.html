@@ -400,6 +400,25 @@ if(!load('gt-reset-2')){const CUT=1797178139326,h=load('gt-hist'),c=load('gt-sta
  save('gt-hist',Array.isArray(h)?h.filter(x=>x.d>=CUT):[]);save('gt-reset-2',1)}
 let st=load('gt-state'),W=load('gt-w')||{},L=load('gt-last')||{},H=load('gt-h')||{},view=st&&!st.end?'w':'h',ask=null;
 if(st&&!st.log&&st.sets){st.log=st.sets.map(n=>Array(n).fill(''));delete st.sets}
+if(st&&st.log)st.log.forEach((l,k)=>{if(l.length>SETS){l.length=SETS;if(st.rest&&st.rest.kind==='work'&&st.rest.i===k)st.rest=null;save('gt-state',st)}});
+// Même bug dans l'historique : on tronque à SETS, sans rien retirer d'autre.
+{let cut=false;for(const k in H)if(Array.isArray(H[k])&&H[k].length>SETS){H[k].length=SETS;cut=true}if(cut)save('gt-h',H);
+ const h=load('gt-hist');cut=false;if(Array.isArray(h)){h.forEach(s=>(s.ex||[]).forEach(x=>{if(x.log&&x.log.length>SETS){x.log.length=SETS;cut=true}}));if(cut)save('gt-hist',h)}}
+// Correction ponctuelle du 17/12/2026 (leg press), appliquée une seule fois.
+try{
+ if(!load('gt-fix-1217')&&st&&st.s===0&&st.log&&st.log[0]&&st.log[0].length===0&&st.start&&new Date(st.start).toLocaleDateString('fr-CA')==='2026-12-17'){
+  const old=st.start;
+  st.log[0]=['60','60','60'];
+  st.start-=300000;            // +5 min sur la durée totale (el() = fin - start - pt)
+  save('gt-state',st);
+  H['Leg Press']=['60','60','60'];save('gt-h',H);   // "La dernière fois : 60 · 60 · 60 kg"
+  W['Leg Press']='60';save('gt-w',W);               // charge pré-remplie la prochaine fois
+  // Séance déjà dans l'historique : on corrige la même entrée (évite aussi un doublon plus tard).
+  const h=load('gt-hist'),r=Array.isArray(h)&&h.find(s=>s.d===old),x=r&&r.ex.find(x=>x.n==='Leg Press');
+  if(x){x.log=['60','60','60'];r.d=st.start;if(r.dur!=null)r.dur+=300000;save('gt-hist',h)}
+  save('gt-fix-1217',1);                             // drapeau : ne s'exécute qu'une fois
+ }
+}catch(e){}
 const now=()=>Date.now();
 const fmt=ms=>{let s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const el=()=>!st||!st.start?0:(st.end||(st.paused?st.pausedAt:now()))-st.start-st.pt;
@@ -513,6 +532,7 @@ function home(){
  $('#app').innerHTML=(ask!=null?`<div class="ask"><p>Tu as une séance en cours. L'abandonner pour démarrer ${SES[ask].n} ?</p><div style="display:flex;gap:10px"><button class="go" data-a="force" data-i="${ask}">Oui, démarrer</button><button data-a="noask">Non</button></div></div>`:'')+
  `<section class="hero${run?' run':''}"><div class="top"><div><p class="kick">${run?'Séance en cours':'Prochaine séance'}</p><h2>${SES[hi].n}</h2><p>${run?plural(setCount(st),'série')+' · '+fmt(el()):SES[hi].t}</p></div><img src="img/${img(hi)}.jpg" alt=""></div>
  <button ${run?'data-a="resume">Reprendre':`data-a="pick" data-i="${hi}">C'est parti`}</button></section>
+ ${st&&st.end&&st.start?'<button class="addrun" data-a="resume">Résumé de ta dernière séance</button>':''}
  ${run?'':preview(hi)}
  ${facts()}
  ${calendar()}
@@ -663,6 +683,7 @@ function pick(i){record(false);st={s:i,start:0,pt:0,paused:false,pausedAt:0,row:
 function focusCard(f){
  const ex=EX();
  if(f==='r'){const d=st.row!=null;return `<section class="focus"><p class="kick">Échauffement</p><h2>Rameur 1500 m</h2><p class="meta">Avant chaque séance</p>${d?`<div class="rowt"><input id="rowt" value="${esc(st.rowTxt||fmt(st.row))}" aria-label="Temps rameur"><span>Temps du moniteur, modifiable</span></div>`:''}${mach(ROW)}</section>`}
+ if(f==='w'&&st.wAsk)return `<section class="focus"><p class="kick">Retour au calme</p><h2>Marche terminée</h2><p class="meta">Durée ${fmt(st.w1-st.w0)}</p><div class="rowt"><input id="wkm" inputmode="decimal" placeholder="0.0" aria-label="Distance en km"><span>km affichés sur le tapis</span></div></section>`;
  if(f==='w')return `<section class="focus"><p class="kick">Retour au calme</p><h2>Marche sur tapis</h2>${walking()?`<div class="timer num" id="wclk">0:00</div>`:`<p class="meta">Optionnel, 10 à 20 min</p><button class="link" data-a="fin">Terminer sans tapis</button>`}${mach(WALK)}</section>`;
  const i=f,e=ex[i],lg=st.log[i],n=lg.length,d=n>=SETS,last=H[e.n];
  return `<section class="focus"><p class="kick">Exercice ${i+1} sur ${ex.length}${d?' · terminé':''}</p><h2>${e.n}</h2><p class="meta">${e.r} · cible ${e.w}</p>
@@ -682,6 +703,7 @@ function listRows(f){
 function cta(f){
  if(!st.start)return ['Démarrer la séance','start'];
  if(f==='r')return st.row==null?['Rameur terminé','row']:['Exercice suivant','next'];
+ if(f==='w'&&st.wAsk)return ['Enregistrer et terminer','wsave'];
  if(f==='w')return walking()?['Fin de la marche','w1']:['Démarrer la marche','w0'];
  const e=EX()[f],n=st.log[f].length;
  if(n>=SETS)return ['Exercice suivant','next'];
@@ -697,8 +719,9 @@ function render(){
 }
 function summary(){
  const ex=EX(),n=st.log.reduce((a,l)=>a+l.length,0);header();$('#foot').hidden=true;$('#clk').textContent=fmt(el());
- $('#app').innerHTML=`<section class="done"><p>${SES[st.s].n} terminée</p><h2>Bien joué !</h2></section><div class="sum"><div><b>${fmt(el())}</b><small>Durée totale</small></div><div><b>${n}</b><small>Séries faites</small></div><div><b>${st.row!=null?esc(st.rowTxt||fmt(st.row)):'-'}</b><small>Rameur 1500 m</small></div><div><b>${st.w0&&st.w1?fmt(st.w1-st.w0):'-'}</b><small>Marche sur tapis</small></div></div>
+ $('#app').innerHTML=`<section class="done"><p>${SES[st.s].n} terminée</p><h2>Bien joué !</h2></section><div class="sum"><div><b>${fmt(el())}</b><small>Durée totale</small></div><div><b>${n}</b><small>Séries faites</small></div><div><b>${st.row!=null?esc(st.rowTxt||fmt(st.row)):'-'}</b><small>Rameur 1500 m</small></div><div><b>${st.w0&&st.w1?fmt(st.w1-st.w0):'-'}</b><small>Marche sur tapis</small></div><div><b>${st.wkm?Math.round(st.wkm*100)/100+' km':'-'}</b><small>Distance tapis</small></div><div><b>${st.wkm&&st.w0&&st.w1?(st.wkm/((st.w1-st.w0)/3600000)).toFixed(1)+' km/h':'-'}</b><small>Vitesse moyenne</small></div></div>
  <div class="log">${ex.map((e,i)=>`<p><b>${e.n}</b><span>${st.log[i].length?(pdc(e)?st.log[i].length+' séries':st.log[i].map(esc).join(' · ')+' '+unit(e)):'-'}</span></p>`).join('')}</div>
+ ${st.w0&&st.w1?`<div class="rowt" style="margin-bottom:16px"><input id="wkm2" inputmode="decimal" value="${st.wkm?esc(String(st.wkm).replace('.',',')):''}" placeholder="0,0" aria-label="Distance de la marche en km"><span>km du tapis, modifiable</span></div>`:''}
  <button class="go" style="width:100%;min-height:62px;font-size:19px" data-a="new">Nouvelle séance</button>`;
 }
 function begin(){if(st.start)return;st.start=now();persist();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}wake()}
@@ -733,7 +756,7 @@ function tick(){
   $('#rt').textContent=fmt(rem+999);$('#ring').style.setProperty('--p',(100*(1-rem/r.len)).toFixed(1)+'%');
   if(rem<=(r.kind==='work'?3000:10000)&&!r.b10){r.b10=1;beep(660,.15);persist()}
   if(rem<=0){
-   if(r.kind==='work'){[0,.3].forEach(t=>beep(988,.2,t));try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}logSet(r.i);render();startRest(r.i);return}
+   if(r.kind==='work'){[0,.3].forEach(t=>beep(988,.2,t));try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}st.rest=null;logSet(r.i);render();startRest(r.i);return}
    alarm();goSet();return}
  }
 }
@@ -767,10 +790,12 @@ document.addEventListener('click',ev=>{
  else if(a==='undo'){st.log[i].pop();persist();render()}
  else if(a==='dec'||a==='inc'){const e=EX()[i],s=e.s||2.5,v=Math.max(0,num(cur(e))+(a==='inc'?s:-s));setW(i,String(Math.round(v*100)/100))}
  else if(a==='w0'){begin();st.w0=now();st.f='w';persist();render()}
- else if(a==='w1'){st.w1=now();finish()}
+ else if(a==='w1'){st.w1=now();st.wAsk=1;persist();render()}
+ else if(a==='wsave'){const k=document.querySelector('#wkm');st.wkm=k?num(k.value):0;st.wAsk=0;finish()}
  else if(a==='fin')finish();
 });
 document.addEventListener('change',e=>{if(e.target.id==='shot'&&e.target.files[0]){readShot(e.target.files[0]);e.target.value=''}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='wkm2'){st.wkm=num(t.value);persist();summary()}});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='rk'||t.id==='rt2')showPace();
  else if(t.classList.contains('cw'))setW(+t.dataset.i,t.value.trim());
