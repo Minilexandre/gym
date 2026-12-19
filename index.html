@@ -349,7 +349,7 @@ footer .go{border-radius:22px}
 /* iPhone, app installée (iOS 26). Deux défauts du système :
    1. la page est calculée trop courte d'une barre d'état, ce qui remonte la barre du bas : html en 100vh ;
    2. un voile flou couvre le haut, teinté avec la couleur trouvée en haut : bande bleue pleine + marge. */
-#edge{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background-color:#0f5c8a;z-index:8;pointer-events:none}
+#edge{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 14px);background-color:#0f5c8a;z-index:8;pointer-events:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent);mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}
 header{background:radial-gradient(circle at 95% 110%,rgba(255,90,31,.45),transparent 55%),linear-gradient(#0f5c8a 40%,#0f4f78);background-color:#0f5c8a}
 #set{background-color:#ff6a2e}
 #rest{background-color:#0f5c8a}
@@ -363,6 +363,7 @@ header{background:radial-gradient(circle at 95% 110%,rgba(255,90,31,.45),transpa
 .brand .me{margin-left:8px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;flex:none}
 .hb{grid-template-columns:76px minmax(0,1fr) 46px}
 .form label.sx{grid-column:1/-1}
+#rf>.form{margin-bottom:18px}
 .seg{display:flex;gap:8px;margin-top:6px}
 .seg button{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Inter,sans-serif}
 .seg button[aria-pressed=true]{background:var(--hot);color:#fff;border-color:transparent}
