@@ -361,6 +361,10 @@ header{background:radial-gradient(circle at 95% 110%,rgba(255,90,31,.45),transpa
 /* Barre d'onglets : posée plus bas et plus compacte. */
 #tabs{bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));padding:4px}
 #tabs button{min-height:50px;font-size:11px;padding:4px}
+#app .databox{margin:18px 0 8px;display:flex;flex-direction:column;gap:8px}
+.databox .dbtn{display:flex;gap:10px}
+.databox .dbtn button{flex:1;min-height:44px;border-radius:14px;border:1px solid var(--line,#d7dde3);background:transparent;color:var(--mut,#667);font:600 13px Inter,sans-serif}
+.databox textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line,#d7dde3);padding:10px;font:12px ui-monospace,monospace;background:transparent;color:inherit}
 </style>
 <script>
 {
@@ -421,6 +425,19 @@ try{
   save('gt-fix-1217',1);                             // drapeau : ne s'exécute qu'une fois
  }
 }catch(e){}
+// Correction ponctuelle du 18/12/2026 : rameur oublié, 5:53 lu sur le moniteur (une seule fois).
+try{
+ if(!load('gt-fix-1218')&&st&&st.start&&new Date(st.start).toLocaleDateString('fr-CA')==='2026-12-18'){
+  const old=st.start;
+  st.row=353000;st.rowTxt='5:53';st.rowSkip=false;
+  st.start-=353000;            // +5:53 sur la durée totale (el() = fin - start - pt)
+  save('gt-state',st);
+  // Séance déjà dans l'historique : même entrée, rameur en secondes (comme record()).
+  const h=load('gt-hist'),r=Array.isArray(h)&&h.find(x=>x.d===old);
+  if(r){r.row=353;r.d=st.start;if(r.dur!=null)r.dur+=353000;save('gt-hist',h)}
+  save('gt-fix-1218',1);       // drapeau : une seule exécution
+ }
+}catch(e){}
 const now=()=>Date.now();
 const fmt=ms=>{let s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const el=()=>!st||!st.start?0:(st.end||(st.paused?st.pausedAt:now()))-st.start-st.pt;
@@ -446,12 +463,25 @@ function record(full){
  save('gt-hist',HIST);
 }
 
-let ac;
-function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-function beep(f,d,at){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(at||0);o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
-function alarm(){[0,.35,.7,1.2,1.55,1.9].forEach(t=>beep(988,.25,t));try{navigator.vibrate&&navigator.vibrate([400,150,400,150,600])}catch(e){}
- try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Repos terminé',{body:'Série suivante !'})}catch(e){}}
-let wl;
+let ac,pend=0,pendT=0,gen=0,played=0,rtm=0;
+// '' : on ne touche pas à la session audio (ta musique continue, mais le commutateur silencieux coupe les bips).
+// 'playback' : les bips passent même en silencieux, mais coupent la musique.
+const AUDIO_SESSION='';
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(AUDIO_SESSION&&navigator.audioSession)navigator.audioSession.type=AUDIO_SESSION;if(ac.state!=='running')ac.resume()}catch(e){}}
+function tone(f,d,at){try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(at||0);o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+// Un bip : s'il n'y a pas de contexte audio ou s'il est suspendu, on le crée ou on le reprend d'abord.
+function beep(f,d,at){audio();if(!ac)return;if(ac.state==='running')return tone(f,d,at);try{ac.resume().then(()=>tone(f,d,at),()=>{})}catch(e){}}
+// Les 6 bips de fin de repos, une seule fois par alarme (gen), planifiés après la reprise du contexte.
+function ring(g){if(played>=g)return;played=g;pend=0;[0,.35,.7,1.2,1.55,1.9].forEach(t=>tone(988,.25,t))}
+function tryRing(g){audio();if(!ac)return;if(ac.state==='running')return ring(g);try{ac.resume().then(()=>ring(g),()=>{})}catch(e){}}
+// Premier toucher : débloque l'audio, joue un son vide, et rejoue une alarme manquée il y a moins de 45 s.
+function unlock(){audio();try{if(ac&&!ac.u){ac.u=1;const b=ac.createBuffer(1,1,22050),x=ac.createBufferSource();x.buffer=b;x.connect(ac.destination);x.start(0)}}catch(e){}
+ if(pend&&now()-pendT<45000)tryRing(pend)}
+function alarm(){const g=++gen;pend=g;pendT=now();tryRing(g);try{navigator.vibrate&&navigator.vibrate([400,150,400,150,600])}catch(e){}
+ try{if(document.hidden&&window.Notification&&Notification.permission==='granted'){const o={body:'Série suivante !',tag:'rest'},sw=navigator.serviceWorker;
+  if(sw&&sw.ready)sw.ready.then(r=>r.showNotification('Repos terminé',o)).catch(()=>{try{new Notification('Repos terminé',o)}catch(e){}});else new Notification('Repos terminé',o)}}catch(e){}}
+// Double du tick : un minuteur sur l'heure exacte de fin, au cas où l'intervalle serait gelé en arrière-plan.
+function arm(){clearTimeout(rtm);const r=st&&st.rest;if(r&&!r.done&&!r.fired)rtm=setTimeout(tick,Math.max(0,r.end-now())+40)}
 async function wake(){try{if(navigator.wakeLock&&!wl&&st&&st.start&&!st.end){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 
 const mach=h=>`<div class="mach">${h.i?`<img class="ill" src="img/${h.i}.jpg" alt="Illustration du mouvement" loading="lazy" width="640" height="640">`:''}<b>Sur ta machine</b>${h.m}</div><details><summary>Exécution et conseils</summary><h3>Exécution</h3><p>${h.x}</p><h3>Conseils</h3><p>${h.c}</p></details>`;
@@ -521,6 +551,16 @@ function preview(i){
 }
 const tip=()=>`<aside class="tip"><b>Conseil du jour</b><p>${TIPS[Math.floor((now()-new Date().getTimezoneOffset()*6e4)/DAY)%TIPS.length]}</p></aside>`;
 
+// Les drapeaux (gt-reset-2, gt-fix-*) voyagent aussi : sans eux, une remise à zéro ou une correction unique se rejouerait sur l'appareil qui reçoit l'import.
+const KEYS=['gt-state','gt-w','gt-last','gt-h','gt-hist','gt-runs','gt-reset-2','gt-fix-1217','gt-fix-1218'];let dataMode='',expTxt='';
+const exportJson=()=>{const o={v:1,date:new Date().toISOString()};KEYS.forEach(k=>o[k]=localStorage.getItem(k));return JSON.stringify(o)};
+const dataBox=()=>`<div class="databox"><div class="dbtn"><button data-a="exp">Exporter mes données</button><button data-a="imp">Importer des données</button></div>${dataMode==='exp'?`<p class="note">Copie ce texte et garde-le. Il contient tes séances et tes courses.</p><textarea id="dtxt" readonly rows="5">${esc(expTxt)}</textarea>`:dataMode==='imp'?`<p class="note">Colle ici les données exportées.</p><textarea id="dtxt" rows="5" placeholder="{&quot;v&quot;:1,…}"></textarea><button class="go" style="width:100%" data-a="doimp">Importer</button>`:''}</div>`;
+function importJson(){const t=$('#dtxt');let o;try{o=JSON.parse(t.value)}catch(e){return alert('Ce texte n\'est pas un export valide.')}
+ if(!o||o.v!==1)return alert('Ce texte n\'est pas un export valide.');
+ const ks=KEYS.filter(k=>typeof o[k]==='string');if(!ks.length)return alert('Aucune donnée dans cet export.');
+ for(const k of ks){try{JSON.parse(o[k])}catch(e){return alert('Donnée illisible : '+k)}}
+ if(!confirm('Cela remplace les données de cet appareil ('+ks.length+' éléments). Continuer ?'))return;
+ ks.forEach(k=>localStorage.setItem(k,o[k]));location.reload()}
 function home(){
  view='h';$('#set').hidden=true;header();$('#foot').hidden=true;
  $('#tabs .wrap').style.setProperty('--i',tab==='act'?1:tab==='stats'?2:0);
@@ -541,7 +581,7 @@ function home(){
  <button class="addrun" data-a="tab" data-t="run">+ Ajouter une course</button>
  <h3 class="lt">Toutes les séances</h3><div class="sess">`+
  SES.map((s,i)=>`<button data-a="pick" data-i="${i}"><img src="img/${img(i)}.jpg" alt=""><span><h2>${s.n}</h2><small>${s.t}</small><small>${lastOf(i)?'Dernière fois : '+lastOf(i):'Pas encore faite'}</small></span></button>`).join('')+
- `</div>`+tip()+`<p class="note">Avant chaque séance : 1500 m de rameur.<br>Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`;
+ `</div>`+tip()+`<p class="note">Avant chaque séance : 1500 m de rameur.<br>Repos : 1 min, et 1 min 30 sur leg press, fentes et squat.</p>`+dataBox();
 }
 
 // ---- Course à pied (clé gt-runs) ----
@@ -734,7 +774,7 @@ function logSet(i){const e=EX()[i];st.ss=null;if(st.row==null){st.row=el();st.ro
 function nextIdx(i){return !done(i)?i:st.log.findIndex(l=>l.length<SETS)}
 function startRest(i){const j=nextIdx(i),ex=EX();const d=(ex[i].rest||0)*1000||REST;st.rest={end:now()+d,len:d,j,nx:j<0?'Marche sur tapis':ex[j].n,ns:j<0?'':'Série '+(st.log[j].length+1)+'/'+SETS,b10:0,done:0};persist();showRest()}
 function startWork(i){const e=EX()[i];st.rest={kind:'work',i,end:now()+e.t*1000,len:e.t*1000,nx:e.n,ns:'Série '+(st.log[i].length+1)+'/'+SETS,b10:0,done:0};persist();showRest()}
-function showRest(){const r=st&&st.rest;if(!r)return;const R=$('#rest'),work=r.kind==='work';R.hidden=false;R.classList.toggle('work',work);R.classList.toggle('end',!!r.done&&!work);
+function showRest(){const r=st&&st.rest;if(!r)return;arm();const R=$('#rest'),work=r.kind==='work';R.hidden=false;R.classList.toggle('work',work);R.classList.toggle('end',!!r.done&&!work);
  $('#rlab').textContent=work?'Tiens bon':(r.done?'Repos terminé':'Repos');
  $('#rnext').textContent=work?r.ns:(r.done?'C\'est reparti · ':'Ensuite · ')+(r.ns||'');
  $('#rname').textContent=r.nx;
@@ -759,7 +799,8 @@ function tick(){
   if(rem<=(r.kind==='work'?3000:10000)&&!r.b10){r.b10=1;beep(660,.15);persist()}
   if(rem<=0){
    if(r.kind==='work'){[0,.3].forEach(t=>beep(988,.2,t));try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}st.rest=null;logSet(r.i);render();startRest(r.i);return}
-   alarm();goSet();return}
+   if(!r.fired){r.fired=1;persist();alarm()}
+   goSet();return}
  }
 }
 setInterval(tick,250);
@@ -780,6 +821,9 @@ document.addEventListener('click',ev=>{
  else if(a==='del'){if(confirm('Supprimer cette séance des stats ?')){const gone=HIST.find(h=>h.d===+b.dataset.d);HIST=HIST.filter(h=>h!==gone);save('gt-hist',HIST);if(gone&&!HIST.some(h=>h.s===gone.s)){delete L[gone.s];save('gt-last',L)}home()}}
  else if(a==='noask'){ask=null;home()}
  else if(a==='resume'){view='w';render()}
+ else if(a==='exp'){dataMode='exp';expTxt=exportJson();try{navigator.clipboard.writeText(expTxt).catch(()=>{})}catch(e){}home();const t=$('#dtxt');if(t){t.focus();t.select()}}
+ else if(a==='imp'){dataMode=dataMode==='imp'?'':'imp';home()}
+ else if(a==='doimp')importJson();
  else if(a==='new'){st=null;view='h';try{localStorage.removeItem('gt-state')}catch(e){}tab='home';home()}
  else if(a==='start'){begin();render()}
  else if(a==='row'){begin();st.row=el();st.rowTxt=fmt(st.row);st.f=null;persist();render()}
@@ -810,7 +854,9 @@ $('#back').onclick=()=>{ask=null;tab='home';home()};
 $('#pp').onclick=()=>{audio();if(!st||!st.start)return;if(st.paused){st.pt+=now()-st.pausedAt;st.paused=false}else{st.paused=true;st.pausedAt=now()}persist();render()};
 $('#r15').onclick=()=>{audio();const r=st.rest;if(!r)return;if(r.done){Object.assign(r,{end:now()+15000,len:15000,done:0,b10:0})}else{r.end+=15000;r.len+=15000}persist();showRest()};
 $('#rskip').onclick=()=>{audio();closeRest()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();tick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();tick();arm()}});
+['pageshow','focus'].forEach(e=>addEventListener(e,()=>{wake();tick();arm()}));
+['pointerdown','touchstart'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
 render();if(st&&st.rest&&!st.end&&view==='w')showRest();
 }
 // Mise à jour : on vérifie à chaque retour dans l'app et on recharge dès que la nouvelle version est prête,
